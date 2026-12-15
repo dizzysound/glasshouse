@@ -1,1 +1,0 @@
-{ "manifest": 1, "version": "1.0", "name": "Listener", "description": "Asks for the sound.", "license": "MIT", "uses": ["level", "audio"] }
