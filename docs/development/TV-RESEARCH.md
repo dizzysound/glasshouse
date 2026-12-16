@@ -4259,6 +4259,16 @@ Measured on 14 December 2026. `com.webos.app.hdmi2` was in front. The calls wrot
 * **Other TVs:** only the C1 was tried. Other webOS versions are not tested and are left for the developer.
 * **Scope decision:** the scopes are wanted for SDR, HDR10 and Dolby Vision, and a slow refresh is acceptable (about 5 captures a second at best, measured above). HDR captures are approximate (HDR10 upper greys read the same on this C1), so the scopes keep them with a note saying so.
 
+## VT_CAPTURE as a scope source (C1, webOS 6)
+
+Measured on 15 December 2026 with a probe that calls `libvtcapture` directly (32-bit ARM, run from `/tmp` with a bind mount over `/usr/sbin/captureservice`, because the service's role file lets only that executable take the capture client names; nothing persists). The CMI Pi sent SDR, HDR10 and Dolby Vision grey 10/50/75/90/100 % and 75 % bars. 2 frames per patch at 1920x1080, taps (dump locations) 0, 1 and 2; `executeOneShot` `VIDEO` and `SOURCE` at 3840x2160 and `VIDEO` at 1920x1080.
+
+* **Format:** one 8-bit NV12 layout (Y plus interleaved UV) on taps 1 and 2 (Y 2,073,600 bytes at 1080p). Tap 0 returns a different, larger buffer (Y 5,184,000 bytes at 1080p, 1,305,600 at 480x272) that is not plain NV12. No tap returned a documented 10-bit format. The earlier reading of the libvtcapture decompile (one fixed 8-bit NV12 format) holds for taps 1 and 2.
+* **No tap is before tone mapping:** HDR10 grey 75, 90 and 100 % are byte-identical on tap 2 (Y 235 limited range), on tap 1 and over the whole tap-0 plane (same MD5). `executeOneShot` `SOURCE` equals `VIDEO` (HDR10 grey 10/50 % read 8 and 104, 75 % and above 254). So the clip that `executeOneShot` shows is already there at the earliest tap, and a nit (PQ) axis, MaxCLL and MaxFALL from pixels are not possible on the C1.
+* **Dolby Vision:** grey 10/50/75/90/100 % read about 10, 130, 204, 249, 254 through `executeOneShot` (8 bit, after tone mapping, but not clipped as early as HDR10). Taps 1 and 2 gave unrelated values (tap 2 Y 16 on dv g75 and g100, tap 1 Y 25 on dv g10 and g50), so DV does not map to the pattern code values on them.
+* **Speed:** 100 frames at 480x272: tap 0 57 ms per frame, tap 1 34 ms, tap 2 17 ms (about 57 frames a second). Tap 0 at 1080p: 58 ms (60 frames in 3,479 ms). Against 190 ms for `executeOneShot`, taps 1 and 2 stream 5 to 11 times faster, but they carry the clipped 8-bit picture, and LG's capture service must not run next to them (PicCap and the service share VT_CAPTURE; upstream #1754).
+* **Decision:** no-go for HDR10 and Dolby Vision nit readings from pixels on the C1. The scopes keep the approximate HDR note. A faster refresh through tap 2 is possible but needs its own work; protected video is not covered here.
+
 ## Stored calibration files (rooted LG OLED)
 
 A 1D LUT, 3D LUT, 3x3 gamut matrix or enable flag written to the picture
